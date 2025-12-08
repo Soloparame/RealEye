@@ -11,14 +11,23 @@ export default function Header() {
 
   useEffect(() => {
     const checkAuth = () => {
-      if (typeof window === "undefined") return;
-      const token = window.localStorage.getItem("realeye_token");
-      setIsAuthed(!!token);
+      // Small timeout to ensure local storage is updated
+      setTimeout(() => {
+        if (typeof window === "undefined") return;
+        const token = window.localStorage.getItem("realeye_token");
+        setIsAuthed(!!token);
+      }, 50);
     };
 
     checkAuth();
+    // Listen for custom event AND standard storage event (cross-tab support)
     window.addEventListener("auth-change", checkAuth);
-    return () => window.removeEventListener("auth-change", checkAuth);
+    window.addEventListener("storage", checkAuth);
+
+    return () => {
+      window.removeEventListener("auth-change", checkAuth);
+      window.removeEventListener("storage", checkAuth);
+    };
   }, []);
 
   const handleLogout = () => {

@@ -28,7 +28,9 @@ export default function SignIn() {
       }
       if (data.token) {
         window.localStorage.setItem("realeye_token", data.token);
+        // Dispatch event immediately and also after a micro-task to ensure all listeners catch it
         window.dispatchEvent(new Event("auth-change"));
+        setTimeout(() => window.dispatchEvent(new Event("auth-change")), 100);
       }
       router.push("/chat");
     } catch (err: any) {
