@@ -26,5 +26,33 @@
     "role": "assistant",
     "text": "You said: hi",
     "createdAt": "2025-12-06T12:57:34.869Z"
+  },
+  {
+    "id": "c187af6e-34ba-47be-9a01-188bab7cd6b5",
+    "userId": "a3804504-bc24-4c19-a9b1-98faba3023e9",
+    "role": "user",
+    "text": "hi",
+    "createdAt": "2025-12-08T19:07:53.113Z"
+  },
+  {
+    "id": "1e57a270-bd5b-41d6-b79a-87496db3c275",
+    "userId": "a3804504-bc24-4c19-a9b1-98faba3023e9",
+    "role": "assistant",
+    "text": "You said: hi",
+    "createdAt": "2025-12-08T19:07:53.113Z"
+  },
+  {
+    "id": "d99de8e7-4e9b-4826-91c9-f309881d8638",
+    "userId": "a3804504-bc24-4c19-a9b1-98faba3023e9",
+    "role": "user",
+    "text": "hi",
+    "createdAt": "2025-12-08T19:07:58.734Z"
+  },
+  {
+    "id": "568e9335-dad8-46b8-abdf-3b39e7bb23f0",
+    "userId": "a3804504-bc24-4c19-a9b1-98faba3023e9",
+    "role": "assistant",
+    "text": "You said: hi",
+    "createdAt": "2025-12-08T19:07:58.734Z"
   }
 ]

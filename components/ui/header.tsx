@@ -10,36 +10,43 @@ export default function Header() {
   const [isAuthed, setIsAuthed] = useState(false);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const token = window.localStorage.getItem("realeye_token");
-    setIsAuthed(!!token);
+    const checkAuth = () => {
+      if (typeof window === "undefined") return;
+      const token = window.localStorage.getItem("realeye_token");
+      setIsAuthed(!!token);
+    };
+
+    checkAuth();
+    window.addEventListener("auth-change", checkAuth);
+    return () => window.removeEventListener("auth-change", checkAuth);
   }, []);
 
   const handleLogout = () => {
     if (typeof window !== "undefined") {
       window.localStorage.removeItem("realeye_token");
+      window.dispatchEvent(new Event("auth-change"));
     }
     setIsAuthed(false);
     router.push("/signin");
   };
 
   return (
-    <header className="sticky top-0 z-30 mt-2 w-full md:mt-5">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="relative flex h-14 items-center justify-between gap-3 rounded-2xl bg-gray-900/90 px-3 before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:border before:border-transparent before:[background:linear-gradient(to_right,var(--color-gray-800),var(--color-gray-700),var(--color-gray-800))_border-box] before:[mask-composite:exclude_!important] before:[mask:linear-gradient(white_0_0)_padding-box,_linear-gradient(white_0_0)] after:absolute after:inset-0 after:-z-10 after:backdrop-blur-xs">
+    <header className="fixed top-0 z-30 mt-4 w-full px-4 sm:px-6">
+      <div className="mx-auto max-w-6xl">
+        <div className="relative flex h-14 items-center justify-between gap-3 rounded-full bg-gray-900/60 px-4 shadow-lg ring-1 ring-white/10 backdrop-blur-xl transition-all hover:bg-gray-900/70">
           {/* Site branding */}
           <div className="flex flex-1 items-center">
             <Logo />
           </div>
 
-          {/* Desktop links: show auth buttons when logged out, app links when logged in */}
+          {/* Desktop links */}
           <ul className="flex flex-1 items-center justify-end gap-3">
             {!isAuthed && (
               <>
                 <li>
                   <Link
                     href="/signin"
-                    className="btn-sm relative bg-linear-to-b from-gray-800 to-gray-800/60 bg-[length:100%_100%] bg-[bottom] py-[5px] text-gray-300 before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:border before:border-transparent before:[background:linear-gradient(to_right,var(--color-gray-800),var(--color-gray-700),var(--color-gray-800))_border-box] before:[mask-composite:exclude_!important] before:[mask:linear-gradient(white_0_0)_padding-box,_linear-gradient(white_0_0)] hover:bg-[length:100%_150%]"
+                    className="btn-sm text-sm font-medium text-gray-300 transition-colors hover:text-white"
                   >
                     Sign In
                   </Link>
@@ -47,7 +54,7 @@ export default function Header() {
                 <li>
                   <Link
                     href="/signup"
-                    className="btn-sm bg-linear-to-t from-indigo-600 to-indigo-500 bg-[length:100%_100%] bg-[bottom] py-[5px] text-white shadow-[inset_0px_1px_0px_0px_--theme(--color-white/.16)] hover:bg-[length:100%_150%]"
+                    className="btn-sm rounded-full bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white shadow-lg shadow-indigo-500/20 transition-all hover:bg-indigo-500 hover:shadow-indigo-500/30"
                   >
                     Register
                   </Link>
@@ -59,7 +66,7 @@ export default function Header() {
                 <li>
                   <Link
                     href="/chat"
-                    className="btn-sm bg-linear-to-b from-gray-800 to-gray-800/60 bg-[length:100%_100%] bg-[bottom] py-[5px] text-gray-300 before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:border before:border-transparent before:[background:linear-gradient(to_right,var(--color-gray-800),var(--color-gray-700),var(--color-gray-800))_border-box] before:[mask-composite:exclude_!important] before:[mask:linear-gradient(white_0_0)_padding-box,_linear-gradient(white_0_0)] hover:bg-[length:100%_150%]"
+                    className="rounded-full px-4 py-1.5 text-sm font-medium text-gray-300 transition-colors hover:bg-white/5 hover:text-white"
                   >
                     Chat
                   </Link>
@@ -67,7 +74,7 @@ export default function Header() {
                 <li>
                   <Link
                     href="/upload"
-                    className="btn-sm bg-linear-to-b from-gray-800 to-gray-800/60 bg-[length:100%_100%] bg-[bottom] py-[5px] text-gray-300 before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:border before:border-transparent before:[background:linear-gradient(to_right,var(--color-gray-800),var(--color-gray-700),var(--color-gray-800))_border-box] before:[mask-composite:exclude_!important] before:[mask:linear-gradient(white_0_0)_padding-box,_linear-gradient(white_0_0)] hover:bg-[length:100%_150%]"
+                    className="rounded-full px-4 py-1.5 text-sm font-medium text-gray-300 transition-colors hover:bg-white/5 hover:text-white"
                   >
                     Upload Video
                   </Link>
@@ -76,7 +83,7 @@ export default function Header() {
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="btn-sm bg-linear-to-t from-indigo-600 to-indigo-500 bg-[length:100%_100%] bg-[bottom] py-[5px] text-white shadow-[inset_0px_1px_0px_0px_--theme(--color-white/.16)] hover:bg-[length:100%_150%]"
+                    className="btn-sm rounded-full bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white shadow-lg shadow-indigo-500/20 transition-all hover:bg-indigo-500 hover:shadow-indigo-500/30"
                   >
                     Log out
                   </button>

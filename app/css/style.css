@@ -1,5 +1,37 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Glassmorphism Utilities */
+@utility glass {
+  @apply backdrop-blur-md bg-white/5 border border-white/10;
+}
+
+@utility glass-card {
+  @apply backdrop-blur-xl bg-gray-900/60 border border-white/10 shadow-2xl;
+}
+
+@utility glow-text {
+  text-shadow: 0 0 20px rgba(129, 140, 248, 0.5);
+}
+
+@utility glow-box {
+  box-shadow: 0 0 40px -10px rgba(79, 70, 229, 0.3);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-gray-800 rounded-full hover:bg-gray-700;
+}
+
+
 /* Additional styles */
 @import './additional-styles/utility-patterns.css' layer(components);
 @import './additional-styles/theme.css';
