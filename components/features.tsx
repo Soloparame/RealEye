@@ -2,6 +2,7 @@ import Image from "next/image";
 import BlurredShapeGray from "@/public/images/blurred-shape-gray.svg";
 import BlurredShape from "@/public/images/blurred-shape.svg";
 import FeaturesImage from "@/public/images/features.png";
+import FrameExtractionImage from "@/public/images/workflow-02.png";
 
 export default function Features() {
   return (
@@ -91,15 +92,15 @@ export default function Features() {
               </p>
             </article>
             <article>
-              <svg
-                className="mb-3 fill-indigo-500"
-                xmlns="http://www.w3.org/2000/svg"
-                width={24}
-                height={24}
-              >
-                <path fillOpacity=".48" d="M7 8V0H5v8h2Zm12 16v-4h-2v4h2Z" />
-                <path d="M19 6H0v2h17v8H7v-6H5v8h19v-2h-5V6Z" />
-              </svg>
+              <figure className="mb-3 overflow-hidden rounded-xl border border-indigo-500/20 bg-gray-900/50 shadow-lg shadow-indigo-500/10">
+                <Image
+                  className="h-32 w-full object-cover"
+                  src={FrameExtractionImage}
+                  width={720}
+                  height={405}
+                  alt="Frame extraction pipeline preview"
+                />
+              </figure>
               <h3 className="mb-1 font-nacelle text-[1rem] font-semibold text-gray-200">
                 Frame Extraction
               </h3>

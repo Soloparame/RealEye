@@ -11,6 +11,8 @@ interface ModalVideoProps {
   thumbWidth: number;
   thumbHeight: number;
   thumbAlt: string;
+  /** Optional looping backdrop that sits behind the call-to-action */
+  backgroundVideo?: string;
   video: string;
   videoWidth: number;
   videoHeight: number;
@@ -21,6 +23,7 @@ export default function ModalVideo({
   thumbWidth,
   thumbHeight,
   thumbAlt,
+  backgroundVideo,
   video,
   videoWidth,
   videoHeight,
@@ -54,6 +57,22 @@ export default function ModalVideo({
         data-aos="fade-up"
         data-aos-delay={200}
       >
+        {/* Ambient background video for visual texture */}
+        {backgroundVideo ? (
+          <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-3xl">
+            <video
+              className="h-full w-full object-cover opacity-35 blur-[1px]"
+              src={backgroundVideo}
+              autoPlay
+              loop
+              muted
+              playsInline
+              aria-hidden="true"
+            />
+            <div className="absolute inset-0 bg-linear-to-b from-gray-950/75 via-gray-950/70 to-gray-950/80" />
+          </div>
+        ) : null}
+
         {/* Border wrapper */}
         <div className="absolute inset-0 rounded-3xl bg-linear-to-br from-indigo-500/20 via-purple-500/10 to-indigo-500/20 p-[1px]">
           <div className="h-full w-full rounded-3xl bg-gray-950">
