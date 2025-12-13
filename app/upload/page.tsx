@@ -1,7 +1,8 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { deepfakeDetector, DetectionResult } from "@/utils/deepfakeDetector";
 
 interface AnalysisResult {
   label: string;
@@ -14,11 +15,18 @@ export default function UploadPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalysisResult | null>(null);
+  const [progress, setProgress] = useState<string>("");
+  const [modelLoading, setModelLoading] = useState(false);
+  const [heartbeat, setHeartbeat] = useState(0);
+
+  // Don't preload model - load only when user uploads video to keep page responsive
+  // Model will be loaded on-demand when user clicks "Initiate Scan"
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     setResult(null);
+    setProgress("");
 
     if (!file) {
       setError("Please select a video file first.");
@@ -31,32 +39,88 @@ export default function UploadPage() {
       return;
     }
 
-    const formData = new FormData();
-    formData.append("video", file);
-
     setLoading(true);
+    
+    // Start heartbeat to show page is still responsive
+    const heartbeatInterval = setInterval(() => {
+      setHeartbeat(prev => prev + 1);
+    }, 500);
+    
     try {
-      const res = await fetch("http://localhost:4000/api/videos/upload", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        body: formData,
+      // Check if model is already loaded
+      if (!deepfakeDetector.isModelLoaded()) {
+        setProgress("Loading AI model...");
+        
+        // Ensure model is loaded with timeout
+        try {
+          const loadPromise = deepfakeDetector.loadModel();
+          const timeoutPromise = new Promise((_, reject) => {
+            setTimeout(() => reject(new Error('Model loading timeout - please refresh the page')), 45000);
+          });
+          
+          await Promise.race([loadPromise, timeoutPromise]);
+          setProgress("Model loaded, extracting frames...");
+        } catch (loadError: any) {
+          throw new Error(`Failed to load model: ${loadError.message}. Please refresh the page and try again.`);
+        }
+      } else {
+        setProgress("Model ready, extracting frames...");
+      }
+      
+      setProgress("Extracting frames from video...");
+      
+      // Analyze video using TensorFlow.js with progress updates
+      // Note: This may take 30-60 seconds and will appear to freeze the browser
+      // This is a limitation of TensorFlow.js in the browser
+      setProgress("Processing video (this may take 30-60 seconds, please be patient)...");
+      
+      const detectionResult: DetectionResult = await Promise.race([
+        deepfakeDetector.analyzeVideo(file, (message) => {
+          setProgress(message);
+        }),
+        new Promise<DetectionResult>((_, reject) => {
+          setTimeout(() => {
+            reject(new Error('Analysis timeout after 60 seconds. The video may be too large or the model is taking too long. Please try a shorter video.'));
+          }, 60000);
+        })
+      ]);
+      
+      setProgress("Analysis complete!");
+      
+      // Convert to the expected format
+      setResult({
+        label: detectionResult.label,
+        confidence: detectionResult.confidence,
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || "Upload failed");
-      }
-
-      if (data.analysis) {
-        setResult({ label: data.analysis.label, confidence: data.analysis.confidence });
+      // Optionally save to backend for history
+      try {
+        const formData = new FormData();
+        formData.append("video", file);
+        formData.append("analysis", JSON.stringify({
+          label: detectionResult.label,
+          confidence: detectionResult.confidence,
+        }));
+        
+        await fetch("http://localhost:4000/api/videos/upload", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          body: formData,
+        });
+      } catch (backendErr) {
+        // Backend save is optional, don't fail if it errors
+        console.warn("Failed to save to backend:", backendErr);
       }
     } catch (err: any) {
       console.error(err);
-      setError(err.message || "Upload failed.");
+      setError(err.message || "Analysis failed. Please try again.");
     } finally {
+      clearInterval(heartbeatInterval);
       setLoading(false);
+      setProgress("");
+      setHeartbeat(0);
     }
   };
 
@@ -152,10 +216,30 @@ export default function UploadPage() {
                     )}
                   </div>
 
+
+                  {progress && (
+                    <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/10 p-4 text-sm text-indigo-400">
+                      <div className="flex items-center gap-3">
+                        <svg className="h-5 w-5 animate-spin text-indigo-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <div className="flex-1">
+                          <p className="font-medium">{progress}</p>
+                          {loading && progress.includes("Processing") && (
+                            <p className="mt-1 text-xs text-indigo-300/70">
+                              The page may appear frozen - this is normal. Processing is happening in the background.
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   <button
                     type="submit"
                     className="group relative flex w-full items-center justify-center overflow-hidden rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-4 font-medium text-white shadow-[0_0_20px_rgba(79,70,229,0.3)] transition-all hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(79,70,229,0.5)] disabled:opacity-70 disabled:hover:scale-100"
-                    disabled={loading}
+                    disabled={loading || modelLoading}
                   >
                     <span className="relative z-10 flex items-center gap-2">
                       {loading ? (
@@ -208,7 +292,7 @@ export default function UploadPage() {
                         </div>
 
                         <p className="mt-4 text-xs text-gray-600 font-mono">
-                          ID: {Math.random().toString(36).substr(2, 9).toUpperCase()} | MODEL: RESNET-50-DF | LATENCY: 124ms
+                          ID: {Math.random().toString(36).substr(2, 9).toUpperCase()} | MODEL: TensorFlow.js | Real-time Analysis
                         </p>
                       </div>
                     </div>

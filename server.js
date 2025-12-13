@@ -191,6 +191,18 @@ app.post("/api/videos/upload", authMiddleware, upload.single("video"), (req, res
     return res.status(400).json({ message: "Video file is required (field name 'video')" });
   }
 
+  // Get analysis result from form data if provided (from frontend)
+  let analysis = null;
+  if (req.body.analysis) {
+    try {
+      analysis = typeof req.body.analysis === 'string' 
+        ? JSON.parse(req.body.analysis) 
+        : req.body.analysis;
+    } catch (err) {
+      console.warn("Failed to parse analysis data:", err);
+    }
+  }
+  
   const videos = readJson(videosFile, []);
   const record = {
     id: uuidv4(),
@@ -199,19 +211,15 @@ app.post("/api/videos/upload", authMiddleware, upload.single("video"), (req, res
     originalName: req.file.originalname,
     path: req.file.path,
     uploadedAt: new Date().toISOString(),
-    // Stub detection result for now
-    result: "fake", // or "real"
-    confidence: 0.92,
+    // Use analysis from frontend if provided, otherwise mark as pending
+    result: analysis?.label || "pending",
+    confidence: analysis?.confidence || null,
   };
   videos.push(record);
   writeJson(videosFile, videos);
 
   res.status(201).json({
-    message: "Video uploaded and analyzed (stub). Integrate your model on the backend to produce real results.",
-    analysis: {
-      label: record.result,
-      confidence: record.confidence,
-    },
+    message: "Video uploaded successfully. Analysis performed on client-side.",
     videoId: record.id,
   });
 });
